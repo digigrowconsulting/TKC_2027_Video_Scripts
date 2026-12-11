@@ -19,6 +19,7 @@ async function studioLoad(){
  const {data,error}=await studioDb.from("studio_videos").select("video_id,status,checks,notes,script");
  if(error){authMsg("Data error: "+error.message);return}
  for(const v of data||[]){state.videos[v.video_id]={status:v.status,checks:v.checks||[],notes:v.notes||""};state.scripts[v.video_id]=v.script||""}
+ const {data:settings}=await studioDb.from("studio_settings").select("sharepoint_url").eq("id",1).maybeSingle();if(settings)state.sharelink=settings.sharepoint_url||"";
  save();if(!document.getElementById("detail").classList.contains("hidden"))renderDetail();else renderHome();
 }
 async function studioStart(){
@@ -57,7 +58,8 @@ if(studioDb){
  const oldSaveNotes=saveNotes;saveNotes=function(){oldSaveNotes();studioSync(selected)};
  const oldToggleCheck=toggleCheck;toggleCheck=function(j,v){oldToggleCheck(j,v);studioSync(selected)};
  const oldSaveScript=saveScript;saveScript=function(){if(studioRole!=="agency"){alert("Only EverBold agency users may edit approved scripts.");return}oldSaveScript();studioSync(Number(document.getElementById("scriptSelect").value))};
- const oldShowSettings=showSettings;showSettings=function(){if(!studioRole){showAuth();return}oldShowSettings();if(studioRole!=="agency"){document.getElementById("scriptText").readOnly=true}};
+ const oldSaveLink=saveLink;saveLink=function(){if(studioRole!=="agency"){alert("Only EverBold can change the shared upload link.");return}oldSaveLink();studioDb.from("studio_settings").update({sharepoint_url:state.sharelink}).eq("id",1).then(({error})=>{if(error)alert("SharePoint link did not sync: "+error.message)})};
+ const oldShowSettings=showSettings;showSettings=function(){if(!studioRole){showAuth();return}oldShowSettings();if(studioRole!=="agency"){document.getElementById("scriptText").readOnly=true;document.getElementById("sharelink").readOnly=true}};
  const oldShowHome=showHome;showHome=function(){if(!studioRole){showAuth();return}oldShowHome()};
  const oldOpenVideo=openVideo;openVideo=function(i){if(!studioRole){showAuth();return}oldOpenVideo(i)};
  studioDb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){studioRole=null;showAuth()}});
